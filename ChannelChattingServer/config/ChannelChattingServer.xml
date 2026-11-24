@@ -1,0 +1,143 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<CONFIG xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="ChannelChattingServer.xsd">
+	<NETWORK
+		MAX_IOCP_THREADS="2" MAX_THREADS="256"
+		MAX_IOCP_THREADS_EXTERNAL="3" MAX_THREADS_EXTERNAL="256" />
+
+	<MINI_DUMP DUMP_LEVEL="LIGHT" />	<!-- LIGHT | MEDIUM | HEAVY -->
+
+	<MAIL_REPORT ENABLE="false"
+		MAIL_SERVER_ADDR="smtp.game.ncsoft"
+		MAIL_SERVER_PORT="25"
+		MAIL_SENDER="ServicePlatform_LiveMonitoring@ncsoft.com"
+		MAIL_RECEIVER="ServicePlatform_LiveMonitoring@ncsoft.com" />
+
+	<SIGNATURE_LOGIN
+		KEY="0A1B2C3D4E5F6A7B8C9D0E1F3372011F"
+		SIGNATURE="BNS-CHATTING-START"
+		ALLOWED_DIFFTIME="3000" />
+
+
+	<NP_AUTHENTICATION
+		APPID="F1A97986-4CB4-337A-171B-CC9254161687"
+		APPSECRET="JNUktl4PnaYFlZFKIZtXxw==" >
+
+		<WEB_GATE ENABLE="true"
+			IP="127.0.0.1" 
+			PORT="6601"
+			CONNECT_SESSION_COUNT="2"
+			RECEIVE_BUFFER_SIZE="4096"
+			SEND_BUFFER_SIZE="4096"
+			APPINDEX="1"
+			PROGRAMID="1"
+			BUILDID="1000" />
+
+	</NP_AUTHENTICATION>
+
+	<SESSION_MGT CHECK_SEQ="false" />	<!-- t f : sequence numbering check -->
+
+	<UNIT_TEST ENABLE="false" />	<!-- t f -->
+
+	<VOICE_CHAT ENABLE="false" />	<!-- t f -->
+
+	<TENCENT_EXTENTION ENABLE="false" /> <!-- t f -->
+
+	<LOG_SERVER_USE ENABLE="false" />	<!-- t f -->
+
+	<!-- log level: NONE < EMERGENCY < ALERT < CRITICAL < ERROR < STARTUP < WARNING < NOTICE < INFO < DEBUG < TRACE -->
+	<LOG
+		LEVEL="DEBUG"
+		CONSOLE_LOG="false"
+		FILE_LOG="true"
+		LOG_FILE_DIRECTORY="./log"
+		LOG_FILE_PERIOD="60" /> <!-- LOG_FILE_PERIOD: minute (0 is infinite) -->
+
+	<CHANNEL_PAPERING_RULE
+		BLOCKING_TIME="120"
+		PAPERING_MAX="4"
+		PAPERING_TERM="4" /> <!-- BLOCKING_TIME, PAPERING_TERM: second -->
+
+	<USER_PAPERING_RULE ENABLE="false"
+		BLOCKING_TIME="120"
+		PAPERING_MAX="4"
+		PAPERING_TERM="12" /> <!-- BLOCKING_TIME, PAPERING_TERM: second -->
+	
+	<CHAT_SERVER_LIST ENABLE="false" 
+		WEB_SERVER="http://127.0.0.1/ip_list"
+		LIST_FILE="ChatServerList_Server.xml" />
+
+	<GAME_SERVER_CONNECTION_RULE ENABLE="true"		
+		CONNECTION_FORCE_DISCONNECT="true"
+		DETAIL_LOG_ENABLE="true"
+		CONNECTION_OVERWRITE="false"
+	/>
+
+	<!--
+		 SAMPLING_RATE: second
+		 LOG_FILE_PERIOD: minute (0 is infinite)
+
+		more about counters
+		ref: http://msdn.microsoft.com/en-us/library/ms804032
+	-->
+	<PERFORMANCE_MONITOR ENABLE="false" SAMPLING_RATE="15" LOG_FILE_PERIOD="60">
+		<COUNTER>\Memory\Available KBytes</COUNTER>
+		<COUNTER>\Memory\Cache Faults/sec</COUNTER>
+		<COUNTER>\Memory\Pages/sec</COUNTER>
+		<COUNTER>\Memory\Page Faults/sec</COUNTER>
+		<COUNTER>\Memory\Committed Bytes</COUNTER>
+		<COUNTER>\Memory\Pool Nonpaged Bytes</COUNTER>
+		<COUNTER>\Processor(_Total)\% Processor Time</COUNTER>
+		<COUNTER>\PhysicalDisk(_Total)\% Disk Time</COUNTER>
+		<COUNTER>\PhysicalDisk(_Total)\Avg. Disk Queue Length</COUNTER>
+		<COUNTER>\System\Processor Queue Length</COUNTER>
+		<COUNTER>\System\Context Switches/sec</COUNTER>
+	</PERFORMANCE_MONITOR>
+
+	<MODULES>
+		<ACCOUNT_SERVER
+			CONNECTION_ID="1"
+			CONNECTION_TYPE="6"
+			PORT="10241"
+			MAX_SESSIONS="200000"
+			CONNECT_SESSION_COUNT="10000"
+			RECEIVE_BUFFER_SIZE="4096"
+			SEND_BUFFER_SIZE="4096" />
+
+		<A2G_SERVER
+			CONNECTION_ID="2"
+			CONNECTION_TYPE="24"
+			PORT="10254"
+			MAX_SESSIONS="50"
+			CONNECT_SESSION_COUNT="10"
+			RECEIVE_BUFFER_SIZE="4096"
+			SEND_BUFFER_SIZE="4096" />
+
+		<GATE_SERVER
+			CONNECTION_ID="3"
+			CONNECTION_TYPE="25"
+			PORT="20241"
+			MAX_SESSIONS="100"
+			CONNECT_SESSION_COUNT="20"
+			RECEIVE_BUFFER_SIZE="4096"
+			SEND_BUFFER_SIZE="4096" />
+
+		<WATCHDOG
+			CONNECTION_ID="4"
+			CONNECTION_TYPE="255"
+			PORT="10255"
+			MAX_SESSIONS="5"
+			CONNECT_SESSION_COUNT="1"
+			RECEIVE_BUFFER_SIZE="4096"
+			SEND_BUFFER_SIZE="4096" />
+
+		<MANAGEMENT_SERVER
+			CONNECTION_ID="5"
+			CONNECTION_TYPE="23"
+			PORT="10261"
+			MAX_SESSIONS="20"
+			CONNECT_SESSION_COUNT="2"
+			RECEIVE_BUFFER_SIZE="4096"
+			SEND_BUFFER_SIZE="4096" />
+	</MODULES>
+</CONFIG>

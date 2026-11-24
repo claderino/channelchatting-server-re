@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?> 
+ 
+<CONFIG xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="ChatServerList.xsd">  
+ 	<GAME Id="54"> 
+ 	 	<CHAT_SERVER Ip="172.17.86.194" IngamePort="10241" GatePort="20241"> 
+ 	 	 	<GAME_SERVER Id="20001"/> 
+ 	 	</CHAT_SERVER> 
+ 	</GAME> 
+</CONFIG>

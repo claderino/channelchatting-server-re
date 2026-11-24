@@ -1,0 +1,11 @@
+p = r"C:\serverside_re\channelchatting\analysis\e2e_full.cpp"
+c = open(p, encoding="utf-8").read()
+c = c.replace('#include <ctime>', '#include <ctime>\nstatic uint64_t NowMs() { return GetTickCount64(); }\n#define TLOG(...) do { printf("[%llu] ", (unsigned long long)NowMs()); printf(__VA_ARGS__); printf("\\n"); } while (0)', 1)
+c = c.replace('send(c, (char*)pkt, 18, 0);', 'TLOG("send version"); send(c, (char*)pkt, 18, 0);', 1)
+c = c.replace('CHECK(RecvFrame(c, f) && GetU16(f.data() + 2) == 0x4031', 'TLOG("sent version, waiting reply"); CHECK(RecvFrame(c, f) && GetU16(f.data() + 2) == 0x4031', 1)
+c = c.replace('send(c, (char*)pkt.data(), (int)pkt.size(), 0);\n\n        bool gotLogin', 'TLOG("send login len=%d", (int)pkt.size()); send(c, (char*)pkt.data(), (int)pkt.size(), 0);\n\n        bool gotLogin', 1)
+c = c.replace('if (!RecvFrame(c, f)) { printf("login recv timeout/err i=%d\\n", i); break; }', 'if (!RecvFrame(c, f)) { TLOG("login recv err i=%d wsa=%d", i, WSAGetLastError()); break; }', 1)
+c = c.replace('printf("login loop frame type=0x%04X len=%u\\n", GetU16(f.data() + 2), GetU16(f.data()));', 'TLOG("login frame type=0x%04X len=%u", GetU16(f.data() + 2), GetU16(f.data()));', 1)
+c = c.replace('closesocket(c);\n\n    // ---- 4. Watchdog', 'TLOG("closing client"); closesocket(c);\n\n    // ---- 4. Watchdog', 1)
+open(p, "w", encoding="utf-8").write(c)
+print("ok")

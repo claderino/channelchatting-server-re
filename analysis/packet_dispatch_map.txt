@@ -1,0 +1,77 @@
+0x0012  Recv_C2S_LEAVE_CHANNEL
+0x0018  Recv_C2S_CHANNEL_CHATTING
+0x002C  Recv_C2S_SET_USER_GAME_INFO
+0x002F  Recv_C2S_CHANNEL_CHATTING_EX
+0x00FF  Recv_C2S_ACTIVATE_VOICECHAT
+0x4003  Recv_C2S_GET_CHAT_ID_FROM_GLOBAL
+0x4005  Recv_C2S_SIGNATURE_LOGIN
+0x4006  Recv_C2S_NP_LOGIN
+0x4007  Recv_C2S_WEB_LOGOUT
+0x4008  public: __cdecl ScopeSession::ScopeSession(class Session * __ptr64) __ptr64
+0x4009  public: __cdecl ScopeSession::ScopeSession(class Session * __ptr64) __ptr64
+0x400A  public: __cdecl ScopeSession::ScopeSession(class Session * __ptr64) __ptr64
+0x400B  Recv_C2S_CREATE_CHANNEL
+0x400C  public: __cdecl ScopeSession::ScopeSession(class Session * __ptr64) __ptr64
+0x400D  Recv_C2S_JOIN_CHANNEL
+0x400E  public: __cdecl ScopeSession::ScopeSession(class Session * __ptr64) __ptr64
+0x400F  public: __cdecl ScopeSession::ScopeSession(class Session * __ptr64) __ptr64
+0x4010  Recv_C2S_JOIN_OPEN_CHANNEL
+0x4011  public: __cdecl ScopeSession::ScopeSession(class Session * __ptr64) __ptr64
+0x4012  public: __cdecl ScopeSession::ScopeSession(class Session * __ptr64) __ptr64
+0x4013  public: __cdecl ScopeSession::ScopeSession(class Session * __ptr64) __ptr64
+0x4014  Recv_C2S_GET_CHANNEL_MEMBER
+0x4015  public: __cdecl ScopeSession::ScopeSession(class Session * __ptr64) __ptr64
+0x4016  Recv_C2S_GET_CHANNEL_BANNED_MEMBER
+0x4017  public: __cdecl ScopeSession::ScopeSession(class Session * __ptr64) __ptr64
+0x4018  public: __cdecl ScopeSession::ScopeSession(class Session * __ptr64) __ptr64
+0x4019  public: __cdecl ScopeSession::ScopeSession(class Session * __ptr64) __ptr64
+0x401A  public: __cdecl ScopeSession::ScopeSession(class Session * __ptr64) __ptr64
+0x401B  Recv_C2S_BAN_FROM_CHANNEL
+0x401C  public: __cdecl ScopeSession::ScopeSession(class Session * __ptr64) __ptr64
+0x401D  public: __cdecl ScopeSession::ScopeSession(class Session * __ptr64) __ptr64
+0x401E  public: __cdecl ScopeSession::ScopeSession(class Session * __ptr64) __ptr64
+0x401F  public: __cdecl ScopeSession::ScopeSession(class Session * __ptr64) __ptr64
+0x4020  Recv_C2S_UNBAN_FROM_CHANNEL
+0x4021  public: __cdecl ScopeSession::ScopeSession(class Session * __ptr64) __ptr64
+0x4022  Recv_C2S_SEARCH_CHANNEL
+0x4023  public: __cdecl ScopeSession::ScopeSession(class Session * __ptr64) __ptr64
+0x4024  Recv_C2S_CHANGE_CHANNEL_OPERATOR
+0x4025  public: __cdecl ScopeSession::ScopeSession(class Session * __ptr64) __ptr64
+0x4026  public: __cdecl ScopeSession::ScopeSession(class Session * __ptr64) __ptr64
+0x4027  Recv_C2S_CHANGE_CHANNEL_PROPERTY
+0x4028  public: __cdecl ScopeSession::ScopeSession(class Session * __ptr64) __ptr64
+0x4029  public: __cdecl ScopeSession::ScopeSession(class Session * __ptr64) __ptr64
+0x402A  Recv_C2S_GET_USER_GAME_INFO
+0x402B  public: __cdecl ScopeSession::ScopeSession(class Session * __ptr64) __ptr64
+0x402C  public: __cdecl ScopeSession::ScopeSession(class Session * __ptr64) __ptr64
+0x402D  Recv_C2S_GET_CHAT_SERVER_ADDR
+0x402E  public: __cdecl ScopeSession::ScopeSession(class Session * __ptr64) __ptr64
+0x402F  public: __cdecl ScopeSession::ScopeSession(class Session * __ptr64) __ptr64
+0x4030  public: __cdecl ScopeSession::ScopeSession(class Session * __ptr64) __ptr64
+0x4031  public: __cdecl ScopeSession::ScopeSession(class Session * __ptr64) __ptr64
+0x4032  Recv_C2S_CREATE_AND_JOIN_CHANNEL
+0x4033  public: __cdecl ScopeSession::ScopeSession(class Session * __ptr64) __ptr64
+0x4034  Recv_C2S_SPAMMER_REGIST
+0x4901  Recv_C2S_ACTIVATE_VOICECHAT
+0x4904  Recv_C2S_DEACTIVATE_VOICECHAT
+0x4905  public: __cdecl ScopeSession::ScopeSession(class Session * __ptr64) __ptr64
+0x4906  public: __cdecl ScopeSession::ScopeSession(class Session * __ptr64) __ptr64
+0x4907  Recv_C2S_START_VOICECHAT
+0x4908  public: __cdecl ScopeSession::ScopeSession(class Session * __ptr64) __ptr64
+0x4909  public: __cdecl ScopeSession::ScopeSession(class Session * __ptr64) __ptr64
+0x490A  public: __cdecl ScopeSession::ScopeSession(class Session * __ptr64) __ptr64
+0x490B  public: __cdecl ScopeSession::ScopeSession(class Session * __ptr64) __ptr64
+0x490C  public: __cdecl ScopeSession::ScopeSession(class Session * __ptr64) __ptr64
+0x490D  public: __cdecl ScopeSession::ScopeSession(class Session * __ptr64) __ptr64
+0x490E  public: __cdecl ScopeSession::ScopeSession(class Session * __ptr64) __ptr64
+0x490F  public: __cdecl ScopeSession::ScopeSession(class Session * __ptr64) __ptr64
+0x4910  Recv_C2S_STOP_VOICECHAT
+0x4911  public: __cdecl ScopeSession::ScopeSession(class Session * __ptr64) __ptr64
+0x4912  public: __cdecl ScopeSession::ScopeSession(class Session * __ptr64) __ptr64
+0x4913  Recv_C2S_MUTE_USER
+0x4914  public: __cdecl ScopeSession::ScopeSession(class Session * __ptr64) __ptr64
+0x4915  public: __cdecl ScopeSession::ScopeSession(class Session * __ptr64) __ptr64
+0x4916  Recv_C2S_UNMUTE_USER
+0x4917  public: __cdecl ScopeSession::ScopeSession(class Session * __ptr64) __ptr64
+0x4918  public: __cdecl ScopeSession::ScopeSession(class Session * __ptr64) __ptr64
+0x4919  Recv_C2S_CHANGE_VOICECHAT_PROPERTY

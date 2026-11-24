@@ -1,0 +1,35 @@
+# Build outputs
+ChannelChattingServer/build/
+analysis/objs/
+analysis/*.exe
+analysis/*.obj
+
+# Logs and runtime state
+log/
+*.log
+*.dmp
+
+# Local copies of the ORIGINAL binary artifacts (do not publish; regenerate locally from D:\service)
+analysis/ChannelChattingServer.exe
+analysis/ChannelChattingServer.pdb
+analysis/ChannelChattingServer.map
+analysis/disasm_raw.txt
+analysis/disasm_raw8.txt
+analysis/disasm_annotated.txt
+analysis/disasm_readable.txt
+analysis/pdb_dump/
+analysis/app_types.txt
+analysis/strings_with_rva.txt
+
+# Test scratch
+e2e_last.txt
+e2e_client_build.txt
+build_out.txt
+unresolved.txt
+*.pyc
+__pycache__/
+
+# Editor/OS
+.vs/
+*.user
+Thumbs.db
