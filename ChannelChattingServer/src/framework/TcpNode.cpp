@@ -4,6 +4,7 @@
 // ============================================================================
 #include "TcpNode.h"
 #include "ServerFramework.h"
+#include "../util/Log.h"
 #include <cstdlib>
 
 // ---------------------------------------------------------------------------
@@ -294,7 +295,6 @@ int TcpNode::CreateFreeTcpSession(int n)
     EngineNode* engine = Engine();
     for (int i = 0; i < n; ++i)
     {
-        if (engine->destroyCount > 0) break;
         InterlockedIncrement((volatile LONG*)&engine->maxSessionCount);
         IoSessionState* es = AllocEngineSession(engine);
         if (!es)

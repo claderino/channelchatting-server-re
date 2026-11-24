@@ -7,6 +7,8 @@
 // ============================================================================
 #include "TcpNode.h"
 #include "Session.h"
+#include "ServerFramework.h"
+#include "../util/Log.h"
 #include <mswsock.h>
 #include <mstcpip.h>
 #include <vector>
@@ -152,7 +154,15 @@ bool TcpSession::RequestTcpConnect(const char* ip, uint16_t port)
     // BEFORE ConnectEx (required by ConnectEx), then connect to the peer.
     IoSessionState* st = State();
     EngineNode* node = tcpNode_ ? tcpNode_->Engine() : nullptr;
-    if (!st || !node || !ip || port == 0) return false;
+
+    // Create the session socket on first use and bind it to the IOCP (the
+    // original allocates the overlapped socket in the session init path).
+    if (st->sessionSocket == INVALID_SOCKET)
+    {
+        SOCKET s = CreateOverlappedTcpSocket();
+        st->sessionSocket = s;
+        if (node->pool) node->pool->AssociateSocket(s);
+    }
 
     GUID guid = WSAID_CONNECTEX;
     LPFN_CONNECTEX connectEx = nullptr;
@@ -389,7 +399,6 @@ void ProcessNetwork(IOCB_OVERLAPPED* ov, BOOL ok, DWORD bytes)
     // 0x20-byte OVERLAPPED (connectEvent @+8 -> back ptr @+0x28).
     void* back = *reinterpret_cast<void**>(reinterpret_cast<char*>(ov) + 0x20);
     IoSessionState* st = static_cast<IoSessionState*>(back);
-    if (!st) return;
     TcpSession* ts = static_cast<TcpSession*>(st->appData);
     EngineNode* node = st->node;
     if (!ts || !node) return;
@@ -437,6 +446,10 @@ void ProcessNetwork(IOCB_OVERLAPPED* ov, BOOL ok, DWORD bytes)
         {
             node->wrapper->OnConnectComplete(ts, nullptr, 0, 0);
             ts->CloseSocket();
+            // Return the session to the free pool so the client can retry
+            // (the original re-arms via the INVALID_SOCKET cmpxchg sentinel).
+            ts->SetInUse(false);
+            node->wrapper->PushBackFreeTcpSession(ts);
         }
         return;
     }

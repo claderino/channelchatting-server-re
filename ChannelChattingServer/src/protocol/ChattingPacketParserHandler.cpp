@@ -167,10 +167,22 @@ static_assert(offsetof(Session, blockedTime) == 0x220, "Session::blockedTime off
 // ---------------------------------------------------------------------------
 // Domain bridge — to be provided by src/chat + src/servers + src/aux.
 // ---------------------------------------------------------------------------
+// Live voice handler set (src/voice/VoiceHandlers.cpp); the dispatcher routes
+// 0x49xx straight to these when voice is enabled (they are inert otherwise).
+namespace voice
+{
+    int Handler_Activate(Session* s, int, char* buf);
+    int Handler_Deactivate(Session* s, int, char* buf);
+    int Handler_Start(Session* s, int, char* buf);
+    int Handler_Stop(Session* s, int, char* buf);
+    int Handler_Mute(Session* s, int, char* buf);
+    int Handler_Unmute(Session* s, int, char* buf);
+    int Handler_ChangeProperty(Session* s, int, char* buf);
+}
+
 namespace ChatDomain
 {
-    User*  UserCache_FindAndLock(ncUuid);
-    User*  UserCache_FindAndLockName(const wchar_t*);
+    User*  UserCache_FindAndLock(ncUuid);    User*  UserCache_FindAndLockName(const wchar_t*);
     User*  UserCache_AddAndLock(ncUuid, const wchar_t*, bool*);
     void   UserCache_Unlock(ncUuid);
     ncUuid UserCache_GetUserId(const wchar_t*);
@@ -548,13 +560,13 @@ int ChattingPacketParserHandler::HandleMessage(Session* session, int type, char*
     case 0x402D: return Recv_C2S_GET_CHAT_SERVER_ADDR(session, p);
     case 0x4032: return Recv_C2S_CREATE_AND_JOIN_CHANNEL(session, p);
     case 0x4034: return Recv_C2S_SPAMMER_REGIST(session, p);
-    case 0x4901: return Recv_C2S_ACTIVATE_VOICECHAT(session, p);
-    case 0x4904: return Recv_C2S_DEACTIVATE_VOICECHAT(session, p);
-    case 0x4907: return Recv_C2S_START_VOICECHAT(session, p);
-    case 0x4910: return Recv_C2S_STOP_VOICECHAT(session, p);
-    case 0x4913: return Recv_C2S_MUTE_USER(session, p);
-    case 0x4916: return Recv_C2S_UNMUTE_USER(session, p);
-    case 0x4919: return Recv_C2S_CHANGE_VOICECHAT_PROPERTY(session, p);
+    case 0x4901: return voice::Handler_Activate(session, 0, (char*)p);
+    case 0x4904: return voice::Handler_Deactivate(session, 0, (char*)p);
+    case 0x4907: return voice::Handler_Start(session, 0, (char*)p);
+    case 0x4910: return voice::Handler_Stop(session, 0, (char*)p);
+    case 0x4913: return voice::Handler_Mute(session, 0, (char*)p);
+    case 0x4916: return voice::Handler_Unmute(session, 0, (char*)p);
+    case 0x4919: return voice::Handler_ChangeProperty(session, 0, (char*)p);
     default:     return 1;
     }
 }

@@ -18,8 +18,25 @@
 #include "chat/Domain.h"
 #include "chat/Registries.h"
 #include "servers/Servers.h"
+#include "auxclients/AuxClients.h"
+#include "monitor/ChatServerList.h"
 #include "protocol/Packets.h"
 #include "protocol/ChattingPacketParserHandler.h"
+
+// voice subsystem entry points (src/voice, live handler set)
+namespace voice
+{
+    int  CreateRelayAgents(IoThreadPool* pool, int count);
+    int  StopRelayAgents();
+    bool IsEnabled();
+}
+
+// Transport for voice S2C sends (declared extern in src/voice/VoiceSends.h).
+// session is a Session* (chat domain layout); route through the client listener.
+int VoiceTransportSend(void* session, const unsigned char* buf, int len)
+{
+    return AccountServer::TransportSend(reinterpret_cast<Session*>(session), buf, len);
+}
 
 // ============================================================================
 // namespace ChatDomain — bridge consumed by ChattingPacketParserHandler
@@ -49,15 +66,11 @@ namespace ChatDomain
     bool RequestGuildAuthentication(uint64_t gameServerId, ncUuid uuid, const wchar_t* name, int type)
     { return A2GServer::RequestGuildAuthentication(gameServerId, uuid, name, type); }
 
-    bool SendLoginToken(ncUuid, const char*, const char*)
-    { return false; }  // NP web gate: no clients when <WEB_GATE ENABLE=false>; caller answers 0x3E8
+    bool SendLoginToken(ncUuid uuid, const char* token, const char* clientIp)
+    { return WebGateClient::SendLoginToken(uuid, token, clientIp); }  // NP web gate (enabled in shipped config)
 
-    bool GetServerAddressAndPort(uint32_t, uint64_t, wchar_t* ip, int ipCap, uint32_t* port, int)
-    {
-        if (ip && ipCap > 0) ip[0] = 0;
-        if (port) *port = 0;
-        return false;      // chat-server list disabled in shipped config -> caller answers 0x334
-    }
+    bool GetServerAddressAndPort(uint32_t gameId, uint64_t gameServerId, wchar_t* ip, int ipCap, uint32_t* port, int portType)
+    { return ChatServerList_GetServerAddressAndPort(gameId, gameServerId, ip, ipCap, port, portType); }
 
     void DisconnectSession(Session* s, int cause) { (void)cause; if (s) AccountServer::CloseSessionTransport(s); }
     void RegisterSessionInGate(ncUuid, Session*) {}

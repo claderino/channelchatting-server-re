@@ -167,6 +167,11 @@ ChannelChattingServerConfigParser& ChannelChattingServerConfigParser::GetInstanc
 
 bool ChannelChattingServerConfigParser::Load(const char* xmlPath)
 {
+    // Load() may be called twice on the boot path (main.cpp wiring +
+    // ChatServer::Initialize). Clear accumulated containers to stay idempotent.
+    m_modules.clear();
+    m_aionLog.clear();
+    m_perfMon.counters.clear();
     FILE* f = fopen(xmlPath, "rb");
     if (!f) { LogErrorA("config: cannot open %s", xmlPath); return false; }
     fseek(f, 0, SEEK_END);

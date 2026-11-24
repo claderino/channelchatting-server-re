@@ -7,10 +7,12 @@
 #include "ChatServer.h"
 #include "Registries.h"
 #include "../servers/Servers.h"
-#include "../aux/AuxClients.h"
+#include "../auxclients/AuxClients.h"
 #include "../protocol/ChattingPacketParserHandler.h"
 #include "../util/Log.h"
 #include "../util/Config.h"
+#include "../monitor/ChatServerList.h"
+#include "../monitor/UnitTest.h"
 
 ChatServer* g_chatServer = nullptr;
 bool ChatServer::gIsC2SEnablePacketLog = false;
@@ -83,10 +85,7 @@ int ChatServer::Initialize(int argc, char* argv[])
     UNIT_TEST_CONFIG ut{};
     cfg.GetUnitTestConfig(ut);
     if (ut.enable)
-    {
-        LogInfoA("UNIT_TEST enabled: running tests (not linked in this reconstruction)");
-        return 0;
-    }
+        return UnitTest_Run();   // built-in self-test (src/monitor/UnitTest.cpp)
 
     // 5. papering rule log lines (times are seconds in XML, stored as ms)
     PAPERING_RULE_CONFIG cp{}, up{};
@@ -113,7 +112,7 @@ int ChatServer::Initialize(int argc, char* argv[])
             md.dumpLevel == DUMP_LEVEL_LIGHT ? "LIGHT" : md.dumpLevel == DUMP_LEVEL_MEDIUM ? "MEDIUM" : "HEAVY");
 
     // 8. chat server list
-    LoadChatServerList(cfg);
+    ChatServerList_Initialize();   // logs "Chat Server List[...]"; real impl in src/monitor
 
     // 9. auxiliary clients, each gated by its config toggle
     NP_AUTHENTICATION_CONFIG np{};

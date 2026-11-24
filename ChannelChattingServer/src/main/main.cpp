@@ -60,7 +60,7 @@ int main(int argc, char* argv[])
 
         CHAT_SERVER_LIST_CONFIG list{};
         if (cfg.GetChatServerListConfig(list))
-            ChatServerList_InitializeQuiet(list);
+            ;   // initialized authoritatively in ChatServer::Initialize (boot log line there)
     }
 
     int rc = ChatServer::Initialize(argc, argv);

@@ -55,6 +55,29 @@ Wire-protocol equivalence against the original binary was proven separately by
 differential testing (`analysis/run_difftest.ps1`, `run_readtest.ps1`):
 171k write + 98k read trials + 569k truncation probes, 0 mismatches.
 
+## Config-gated subsystems (all implemented, inert when disabled)
+
+The shipped `ChannelChattingServer.xml` has most extras off; flipping their
+`ENABLE` flags now actually turns them on (implemented from the original's
+disassembly, see `analysis/IMPL_webgate.md`, `IMPL_voice_live.md`, `IMPL_monitor.md`):
+
+- `WEB_GATE` (**enabled** in the shipped config): NP WebGate client pool to
+  `IP:PORT` (127.0.0.1:6601) using the textual NpPacketParser framing;
+  `C2S_NP_LOGIN` (0x4006) -> `AUTH_LOGINTOKEN` transaction -> WebGate reply ->
+  `S2C_LOGIN_RESULT`. Reconnects + logs `NP WebGate(...): is connected/disconnected`.
+- `VOICE_CHAT`: relay clients from `RelayClient.xml` (RA framing
+  `[u8 type][u16 len][body]`), RoomMng/JobMng, the 7 C2S 0x49xx handlers with
+  the original quirks, S2C result sends + broadcasts.
+- `CHAT_SERVER_LIST`: WinHTTP fetch of `WEB_SERVER` or `LIST_FILE`
+  (`ChatServerList_Server.xml`); answers `C2S_GET_CHAT_SERVER_ADDR` (0x402D)
+  with real ip/port (0x334 when absent).
+- `TENCENT_EXTENTION`, `LOG_SERVER_USE`, `AION_LOG_SERVER`: TLog/UIC/log-server
+  clients (src/monitor/LogClients.cpp).
+- `MAIL_REPORT`: SMTP crash/startup mailer (src/monitor/MailReport.cpp).
+- `PERFORMANCE_MONITOR`: PDH counter sampler -> CSV logs (src/monitor/PerformanceMonitor.cpp).
+- `MINI_DUMP`: crash dumps via dbghelp at LIGHT/MEDIUM/HEAVY (src/monitor/MiniDump.cpp).
+- `UNIT_TEST`: built-in self-test mode (`UnitTest_Run()`, 11 checks) instead of gtest.
+
 ## Wire protocol (1 line)
 
 `u16 length (incl. 4-byte header) | u16 type | payload in declaration order`;
