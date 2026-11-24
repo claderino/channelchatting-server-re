@@ -365,6 +365,7 @@ bool TcpSession::ProcessSendBuffer(DWORD bytes)
 
     for (auto& c : completed)
         tcpNode_->OnSend(this, c.packet, 1);
+    m_sendInFlight = false;   // send completed; the completion handler re-arms if more is queued
     return progress;
 }
 
@@ -407,7 +408,11 @@ void ProcessNetwork(IOCB_OVERLAPPED* ov, BOOL ok, DWORD bytes)
     {
         char ip[64] = "0.0.0.0";
         uint16_t port = 0;
+        // A refused ConnectEx can complete with ok==TRUE on some stacks; check SO_ERROR.
+        int soErr = 0; int soLen = sizeof(soErr);
         if (ok && st->sessionSocket != INVALID_SOCKET)
+            getsockopt(st->sessionSocket, SOL_SOCKET, SO_ERROR, (char*)&soErr, &soLen);
+        if (ok && soErr == 0 && st->sessionSocket != INVALID_SOCKET)
         {
             if (node->nodeType == 1)
             {

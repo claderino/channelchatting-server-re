@@ -255,7 +255,8 @@ void WebGateClient::ConnectTcpSessionHandler(TcpNode*, TcpSession* ts, int resul
 {
     // rva 0x1007B0 (L290037): m_tcpSession = ts; m_connected = 1;
     // Send_STS_CONNECT(...); LOG(8, "NP WebGate(%S:%d) is connected.[0x%p]").
-    if (!ts || result != 0)
+    // (OnConnectComplete uses result==1 for success, 0 for failure.)
+    if (!ts || result == 0)
     {
         LogWriteA(LOG_LEVEL_DEBUG, "failed to connect NP WebGate(%s:%d).[%p]",
                   s_cfg.ip, (int)s_cfg.port, (void*)this);
@@ -388,7 +389,16 @@ bool WebGateClient::SendLoginToken(ncUuid uuid, const char* authnToken, const ch
     //   r8  (3rd arg) -> sprintf_s("f:%s:80;appid=…;appsecret=…")
     // See IMPL_webgate.md for the open question about the task text's naming.
     if (!s_cfg.enabled) return false;
-    WebGateClient* c = GetInstance();
+    // Try every connected client (a dropping link must not stall NP logins).
+    std::vector<WebGateClient*> clients;
+    {
+        std::lock_guard<std::mutex> g(s_clientsLock);
+        clients = s_clients;
+    }
+    WebGateClient* c = nullptr;
+    for (WebGateClient* cand : clients)
+        if (cand && cand->m_connected) { c = cand; break; }
+    if (!c) c = GetInstance();
     if (!c || !c->m_connected) return false;
 
     wchar_t uuidHex[64] = {};
@@ -418,7 +428,15 @@ bool WebGateClient::SendLoginToken(ncUuid uuid, const char* authnToken, const ch
     LogWriteA(LOG_LEVEL_DEBUG, "SendLoginToken :uuid(%S),s:(%u),clientIp(%s)",
               uuidHex, seq, clientIp);
 
-    if (!c->SendData(frame, (unsigned int)len))
+    // Transmit on the first client whose send succeeds.
+    bool sent = false;
+    for (WebGateClient* cand : clients)
+    {
+        if (!cand || !cand->m_connected) continue;
+        if (cand->SendData(frame, (unsigned int)len)) { sent = true; break; }
+    }
+    if (!sent && c && c != nullptr && c->SendData(frame, (unsigned int)len)) sent = true;
+    if (!sent)
     {
         ncUuid ignored;
         char uri[256] = {};

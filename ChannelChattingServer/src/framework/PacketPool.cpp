@@ -139,8 +139,7 @@ void PacketPool::FreePacket(Packet* p)
     if (!p || p->packetPool_ != this) return;
     if (packetBufferLength_ < p->packetBufferLength_)
     {
-        delete[] p->GetPacketBuffer();
-        delete p;
+        delete p;   // ~Packet -> DeinitPacket frees the buffer; no separate delete[]
     }
     else
     {

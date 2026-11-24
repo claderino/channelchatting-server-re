@@ -64,7 +64,10 @@ disassembly, see `analysis/IMPL_webgate.md`, `IMPL_voice_live.md`, `IMPL_monitor
 - `WEB_GATE` (**enabled** in the shipped config): NP WebGate client pool to
   `IP:PORT` (127.0.0.1:6601) using the textual NpPacketParser framing;
   `C2S_NP_LOGIN` (0x4006) -> `AUTH_LOGINTOKEN` transaction -> WebGate reply ->
-  `S2C_LOGIN_RESULT`. Reconnects + logs `NP WebGate(...): is connected/disconnected`.
+  `S2C_LOGIN_RESULT`. Verified live both against a fake webgate in the e2e and
+  against the real `WebGate.exe` (SpawnSrv's farm on this host, port 6601 —
+  see `http://localhost:6605/apps-state`), where our client logs
+  `NP WebGate(127.0.0.1:6601) is connected.` and completes the STS handshake.
 - `VOICE_CHAT`: relay clients from `RelayClient.xml` (RA framing
   `[u8 type][u16 len][body]`), RoomMng/JobMng, the 7 C2S 0x49xx handlers with
   the original quirks, S2C result sends + broadcasts.

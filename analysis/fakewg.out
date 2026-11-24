@@ -1,0 +1,18 @@
+listening on 16601
+--- client connected ---
+LINE: [POST /Sts/Connect STS/1.0]
+HDR: [l:225]
+BODY(225): [<Connect>
+<ConnType>0</ConnType>
+<Process>21096</Process>
+<ProductType>0</ProductType>
+<AppIndex>1</AppIndex>
+<Address>127.0.0.1</Address>
+<Program>1</Program>
+<Build>1000</Build>
+<Epoch>15887250</Epoch>
+</Connect>
+]
+REPLY hdr=35 body=8
+client gone
+--- client connected ---

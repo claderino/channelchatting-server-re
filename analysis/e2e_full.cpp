@@ -78,6 +78,103 @@ static int g_fail = 0;
 // ---------------------------------------------------------------------------
 static std::atomic<bool> g_authAnswered{ false };
 
+// ---------------------------------------------------------------------------
+// Fake NP WebGate on 127.0.0.1:16601 (test port; the shipped config's 6601 is owned
+// by the live original stack on this machine).  Speaks the
+// textual STS framing: POST <uri> STS/1.0\r\n...s:<seq>\r\nl:<len>\r\n\r\n<body>.
+// Answers /Auth/LoginToken with a 200 <Reply>, which completes the NP login.
+// ---------------------------------------------------------------------------
+static std::atomic<bool> g_webgateUp{ false };
+
+static bool RecvLine(SOCKET s, std::string& line)
+{
+    line.clear();
+    char ch;
+    for (;;)
+    {
+        int n = recv(s, &ch, 1, 0);
+        if (n <= 0) return false;
+        if (ch == '\n') { if (!line.empty() && line.back() == '\r') line.pop_back(); return true; }
+        line.push_back(ch);
+    }
+}
+
+static void FakeWebGate()
+{
+    SOCKET ls = INVALID_SOCKET;
+    sockaddr_in a{}; a.sin_family = AF_INET; a.sin_port = htons(16601);
+    inet_pton(AF_INET, "127.0.0.1", &a.sin_addr);
+    for (int tries = 0; tries < 40; ++tries)   // retry past TIME_WAIT from prior runs
+    {
+        ls = socket(AF_INET, SOCK_STREAM, IPPROTO_TCP);
+        BOOL reuse = TRUE;
+        setsockopt(ls, SOL_SOCKET, SO_REUSEADDR, (const char*)&reuse, sizeof(reuse));
+        if (bind(ls, (sockaddr*)&a, sizeof(a)) == 0 && listen(ls, 4) == 0) break;
+        int e = WSAGetLastError();
+        closesocket(ls); ls = INVALID_SOCKET;
+        if (tries == 39)
+        {
+            printf("FAIL: fake webgate bind 16601 wsa=%d\n", e); ++g_fail; return;
+        }
+        Sleep(250);
+    }
+    for (;;)
+    {
+        SOCKET c = accept(ls, nullptr, nullptr);
+        if (c == INVALID_SOCKET) break;
+        // one thread per connection; the server opens CONNECT_SESSION_COUNT=2
+        std::thread([c] {
+        for (;;)
+        {
+            std::string line;
+            if (!RecvLine(c, line)) break;
+            if (line.empty()) break;
+            // first line: POST <uri> STS/1.0
+            std::string uri;
+            if (line.rfind("POST ", 0) == 0)
+            {
+                size_t sp = line.find(' ');
+                uri = line.substr(sp + 1, line.find(' ', sp + 1) - sp - 1);
+            }
+            long contentLen = 0; long seq = 0;
+            for (;;)
+            {
+                if (!RecvLine(c, line)) break;
+                if (line.empty()) break;   // end of header
+                if (line.rfind("l:", 0) == 0) contentLen = atol(line.c_str() + 2);
+                if (line.rfind("s:", 0) == 0) seq = atol(line.c_str() + 2);
+            }
+            if (contentLen > 0)
+            {
+                std::vector<char> body((size_t)contentLen);
+                size_t got = 0;
+                while (got < (size_t)contentLen)
+                {
+                    int n = recv(c, body.data() + got, (int)(contentLen - got), 0);
+                    if (n <= 0) break;
+                    got += (size_t)n;
+                }
+            }
+            printf("PASS: fake webgate got %s (s=%ld)\n", uri.c_str(), seq);
+            if (uri.find("/Sts/Connect") != std::string::npos) g_webgateUp = true;
+            // reply: STS/1.0 200 OK, s:200 (status), t:<seq> (transaction), l:<len>, body
+            std::string body;
+            if (uri.find("/Auth/LoginToken") != std::string::npos)
+                body = "<Reply><Result>0</Result></Reply>";
+            else
+                body = "<Reply/>";
+            char hdr[256];
+            int hl = snprintf(hdr, sizeof(hdr), "STS/1.0 200 OK\r\ns:200\r\nt:%ld\r\nl:%zu\r\n\r\n", seq, body.size());
+            int r1 = send(c, hdr, hl, 0);
+            int r2 = send(c, body.data(), (int)body.size(), 0);
+            printf("PASS: fake webgate replied to %s r1=%d r2=%d wsa=%d\n", uri.c_str(), r1, r2, WSAGetLastError());
+        }
+        closesocket(c);
+        }).detach();
+    }
+    closesocket(ls);
+}
+
 static void FakeGameServer()
 {
     SOCKET gs = ConnectTo(10254);
@@ -137,6 +234,7 @@ int main()
     WSADATA wsa; WSAStartup(MAKEWORD(2, 2), &wsa);
 
     std::thread gsThread(FakeGameServer);
+    std::thread wgThread(FakeWebGate);
     Sleep(300);   // let the fake GS register before the client logs in
 
     SOCKET c = ConnectTo(10241);
@@ -363,7 +461,58 @@ int main()
 
     closesocket(c);
 
-    // ---- 5. Watchdog (10255): type 0x0803 -> A2M result 0x0803 ----
+    // ---- 5. NP login via WebGate (0x4006) -----------------------------------
+    // The server's WebGate client reconnects to the WEB_GATE address; wait until the
+    // fake webgate saw the STS connect, then NP-login a third client.
+    {
+        for (int i = 0; i < 50 && !g_webgateUp; i++) Sleep(100);
+        CHECK(g_webgateUp, "server connected to fake WebGate on 16601");
+        if (g_webgateUp)
+        {
+            SOCKET s = ConnectTo(10241);
+            CHECK(s != INVALID_SOCKET, "NP client connect 10241");
+            if (s != INVALID_SOCKET)
+            {
+                // version first
+                unsigned char vp[18];
+                PutU16(vp, 18); PutU16(vp + 2, 0x4030); PutU16(vp + 4, 1);
+                PutU32(vp + 6, 1); PutU32(vp + 10, 1); PutU32(vp + 14, 0);
+                send(s, (char*)vp, 18, 0);
+                CHECK(RecvFrame(s, f) && GetU16(f.data() + 2) == 0x4031, "NP client version reply 0x4031");
+
+                // C2S_NP_LOGIN (0x4006): str16 gameName, u32 gameID, u64 gsId, u64 guId,
+                //   str16 chatName, str16 playncName, u16 clientType, str8 authnToken, str8 clientIp
+                std::vector<unsigned char> pkt(512);
+                unsigned char* p = pkt.data();
+                PutU16(p, 0); PutU16(p + 2, 0x4006); PutU16(p + 4, 2); p += 6;
+                PutU32(p, 55); p += 4;                       // msgIndex
+                p = PutStr16(p, L"BNS");
+                PutU32(p, 1); p += 4;                        // gameID
+                PutU64(p, 1); p += 8;                        // gameServerID
+                PutU64(p, 0x9999); p += 8;                   // gameUserID
+                p = PutStr16(p, L"WebTester@1.1");           // chatName
+                p = PutStr16(p, L"WebTester@1.1");           // playncName
+                PutU16(p, 0); p += 2;                        // clientType = INGAME
+                { const char* t = "tok-abc-123"; PutU16(p, (uint16_t)strlen(t)); p += 2; memcpy(p, t, strlen(t)); p += strlen(t); }  // authnToken str8
+                { const char* ip = "127.0.0.1"; PutU16(p, (uint16_t)strlen(ip)); p += 2; memcpy(p, ip, strlen(ip)); p += strlen(ip); } // clientIp str8
+                PutU16(pkt.data(), (uint16_t)(p - pkt.data()));
+                send(s, (char*)pkt.data(), (int)(p - pkt.data()), 0);
+
+                bool gotLogin = false;
+                for (int i = 0; i < 10 && !gotLogin; i++)
+                {
+                    if (!RecvFrame(s, f)) break;
+                    if (GetU16(f.data() + 2) == 0x4002) gotLogin = true;
+                }
+                CHECK(gotLogin, "got S2C_LOGIN_RESULT (0x4002) via WebGate");
+                if (gotLogin)
+                    CHECK(GetU16(f.data() + 8) == 0, "NP login result=0 (got %u)", GetU16(f.data() + 8));
+                closesocket(s);
+            }
+        }
+    }
+
+    // ---- 6. Watchdog (10255): type 0x0803 -> A2M result 0x0803 ----
     {
         SOCKET w = ConnectTo(10255);
         CHECK(w != INVALID_SOCKET, "watchdog connect 10255");

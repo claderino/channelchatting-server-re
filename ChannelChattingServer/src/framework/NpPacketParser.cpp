@@ -97,14 +97,14 @@ void NpPacketParser::ParseData(char* data, int len)
                 scan += 4;
                 break;
             }
-            if (end - scan >= 9 && _strnicmp(scan, "</Reply>", 8) == 0)
+            if (end - scan >= 8 && _strnicmp(scan, "</Reply>", 8) == 0)
             {
                 m_parseMode = PARSE_CONTENTS;
                 mark = scan + 9;  // skip the tag plus one following byte ('\n')
                 scan += 9;
                 break;
             }
-            if (end - scan >= 11 && _strnicmp(scan, "</Message>", 10) == 0)
+            if (end - scan >= 10 && _strnicmp(scan, "</Message>", 10) == 0)
             {
                 m_parseMode = PARSE_CONTENTS;
                 mark = scan + 11;
@@ -121,6 +121,7 @@ void NpPacketParser::ParseData(char* data, int len)
             ++scan;
         }
         if (!mark) break;
+        if (mark > end) mark = end;
 
         if (mark > start)
         {
