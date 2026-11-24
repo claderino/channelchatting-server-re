@@ -363,7 +363,9 @@ void ChattingPacketParserHandler::Init()
     USER_SPAM_REPORTING_CONFIG us{};
     cfg.GetUserSpamReportingConfig(us);
     s_userSpamReportingEnable = us.enable;
-    s_spammerProtectEnable = false;   // OPEN_CHANNEL_SPAMMER_PROTECT config
+    OPEN_CHANNEL_SPAMMER_PROTECT_CONFIG sp{};
+    if (cfg.GetOpenChannelSpammerProtectConfig(sp))
+        s_spammerProtectEnable = sp.enable;   // <OPEN_CHANNEL_SPAMMER_PROTECT ENABLE>
     s_CheckRoomCreateEnable = false;  // not exposed by the config skeleton
 }
 

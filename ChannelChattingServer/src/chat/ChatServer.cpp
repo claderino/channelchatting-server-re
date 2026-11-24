@@ -13,6 +13,7 @@
 #include "../util/Config.h"
 #include "../monitor/ChatServerList.h"
 #include "../monitor/UnitTest.h"
+#include "../monitor/SpamReport.h"
 
 ChatServer* g_chatServer = nullptr;
 bool ChatServer::gIsC2SEnablePacketLog = false;
@@ -114,6 +115,13 @@ int ChatServer::Initialize(int argc, char* argv[])
     // 8. chat server list
     ChatServerList_Initialize();   // logs "Chat Server List[...]"; real impl in src/monitor
 
+    // boot-time config dump (original: PrintConfiguration, REPORT_framework.md §2 step 4)
+    LogInfoA("Network: maxIocpThreads=%d maxThreads=%d maxIocpThreadsExternal=%d maxThreadsExternal=%d",
+             net.maxIocpThreads, net.maxThreads, net.maxIocpThreadsExternal, net.maxThreadsExternal);
+    LogInfoA("Log: level=%d console=%s file=%s dir=%s period=%u",
+             (int)logCfg.level, logCfg.consoleLog ? "true" : "false",
+             logCfg.fileLog ? "true" : "false", logCfg.logFileDirectory, logCfg.logFilePeriod);
+
     // 9. auxiliary clients, each gated by its config toggle
     NP_AUTHENTICATION_CONFIG np{};
     cfg.GetNpAuthenticationConfig(np);
@@ -131,6 +139,15 @@ int ChatServer::Initialize(int argc, char* argv[])
     cfg.GetTencentExtConfig(te);
     if (te.enable) { UicClient::CreateClient(); TLogClient::CreateClient(internal); }
     else LogNoticeA("Tencent Extention [DISABLED]");
+
+    // spam reporting (USER_SPAM_REPORTING) + open-channel spammer protect
+    USER_SPAM_REPORTING_CONFIG us{};
+    cfg.GetUserSpamReportingConfig(us);
+    OPEN_CHANNEL_SPAMMER_PROTECT_CONFIG sp{};
+    cfg.GetOpenChannelSpammerProtectConfig(sp);
+    LogNoticeA("OpenChannelSpammerProtect [%s]", sp.enable ? "ENABLED" : "DISABLED");
+    if (us.enable) SpamReport_Start(us);
+    else LogNoticeA("User Spam Report [DISABLED]");
 
     // 10. the singleton app object, then framework init + start
     g_chatServer = new ChatServer(*external, *internal);

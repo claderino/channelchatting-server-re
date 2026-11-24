@@ -20,6 +20,7 @@
 #include "servers/Servers.h"
 #include "auxclients/AuxClients.h"
 #include "monitor/ChatServerList.h"
+#include "monitor/SpamReport.h"
 #include "protocol/Packets.h"
 #include "protocol/ChattingPacketParserHandler.h"
 
@@ -73,8 +74,8 @@ namespace ChatDomain
     { return ChatServerList_GetServerAddressAndPort(gameId, gameServerId, ip, ipCap, port, portType); }
 
     void DisconnectSession(Session* s, int cause) { (void)cause; if (s) AccountServer::CloseSessionTransport(s); }
-    void RegisterSessionInGate(ncUuid, Session*) {}
-    void RemoveSessionInGate(Session*) {}
+    void RegisterSessionInGate(ncUuid uuid, Session* s) { GateServer::RegisterSessionInGate(uuid, s); }
+    void RemoveSessionInGate(Session* s) { GateServer::RemoveSessionInGate(s); }
     void LogState() {}
 
     // ---- broadcasts: send the S2C packet to every member's session ----------
@@ -158,8 +159,10 @@ namespace ChatDomain
     }
     void BroadcastChannelPropertyChanged(uint32_t, uint8_t, const wchar_t*, uint16_t, uint8_t) {}
     void BroadcastChannelOperatorChanged(uint32_t, ncUuid) {}
-    void SendUserSpamReport(Session*, User*, const wchar_t*) {}
-    void QueueSpamReport(Session*, const wchar_t*, const wchar_t*, const wchar_t*) {}
+    void SendUserSpamReport(Session* s, User* u, const wchar_t* text)
+    { if (s && u) SpamReport_QueueChat(u->uuid.m_userId, u->chatName, text); }
+    void QueueSpamReport(Session* s, const wchar_t* spammerName, const wchar_t* reason, const wchar_t* msg)
+    { if (s) SpamReport_Queue(s->chatName, s->uuid.m_userId, spammerName, reason, msg); }
 
     // voice entry points — inert while <VOICE_CHAT ENABLE="false">
     bool Voice_Activate(uint32_t, uint8_t, uint32_t, uint8_t, uint32_t*, uint32_t*) { return false; }

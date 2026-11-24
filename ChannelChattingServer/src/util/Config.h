@@ -218,9 +218,21 @@ struct CHANNEL_USER_LIMIT_CONFIG
 
 // Open-channel spammer protect / user spam reporting (Tencent) config structs are
 // filled by ChannelChattingServerConfigParser::GetOpenChannelSpammerProtectConfig /
-// GetUserSpamReportingConfig; see REPORT_chatlogic.md §2.1 for the statics.
-struct OPEN_CHANNEL_SPAMMER_PROTECT_CONFIG { bool enable; /* ... */ };
-struct USER_SPAM_REPORTING_CONFIG { bool enable; /* ... */ };
+// GetUserSpamReportingConfig; see REPORT_chatlogic.md §2.1 / REPORT_interserver.md §7.1.
+struct OPEN_CHANNEL_SPAMMER_PROTECT_CONFIG { bool enable = false; };   // <OPEN_CHANNEL_SPAMMER_PROTECT ENABLE="…">
+
+struct USER_SPAM_REPORTING_CONFIG          // size 0xD8 in the original
+{
+    bool     enable = false;              // <USER_SPAM_REPORTING ENABLE="…">
+    char     serverAddress[260] = {};     // IP
+    uint16_t port = 0;                    // PORT
+    char     gameType[260] = {};          // GAME_TYPE
+    char     location[260] = {};          // LOCATION
+    int32_t  registrarType = 0;           // REGISTRAR_TYPE
+    int32_t  sendLogCount = 0;            // SEND_LOG_COUNT
+    int32_t  workerThreadCount = 2;       // WORK_THREAD_COUNT (default 2 if <= 0)
+    bool     queueLogEnable = false;     // QUEUE_LOG_ENABLE
+};
 
 // The root config object. The original is a singleton:
 // ChannelChattingServerConfigParser::GetInstance().

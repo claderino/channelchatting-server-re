@@ -80,6 +80,12 @@ disassembly, see `analysis/IMPL_webgate.md`, `IMPL_voice_live.md`, `IMPL_monitor
 - `PERFORMANCE_MONITOR`: PDH counter sampler -> CSV logs (src/monitor/PerformanceMonitor.cpp).
 - `MINI_DUMP`: crash dumps via dbghelp at LIGHT/MEDIUM/HEAVY (src/monitor/MiniDump.cpp).
 - `UNIT_TEST`: built-in self-test mode (`UnitTest_Run()`, 11 checks) instead of gtest.
+- Windows service mode: `ChannelChattingServer.exe /install` / `/uninstall`, and SCM
+  launch via `StartServiceCtrlDispatcher` (service_main/service_handler per the original).
+- Spam reporting: `USER_SPAM_REPORTING` (player reports via 0x4034 + per-chat logging)
+  shipped to the spam server over TCP; `OPEN_CHANNEL_SPAMMER_PROTECT` gates the
+  channel spam flag check. Gate registration (`RegisterSessionInGate` on web/NP logins)
+  wired to the GateServer (20241) uuid demux.
 
 ## Wire protocol (1 line)
 

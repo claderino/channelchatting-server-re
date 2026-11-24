@@ -17,11 +17,91 @@
 #include "../monitor/LogClients.h"
 #include "../monitor/ChatServerList.h"
 #include "../monitor/UnitTest.h"
+#include "../monitor/SpamReport.h"
 
 static BOOL WINAPI ConsoleCtrlHandler(DWORD type);
 
+// ---- Windows service support (original: service_main 0xEE3B0, service_handler 0xEC2A0) ----
+static SERVICE_STATUS_HANDLE g_svcStatusHandle = nullptr;
+static SERVICE_STATUS g_svcStatus{};
+static void WINAPI ServiceHandler(DWORD ctrl)
+{
+    if (ctrl == SERVICE_CONTROL_STOP || ctrl == SERVICE_CONTROL_SHUTDOWN)
+    {
+        extern volatile bool g_serviceStop;
+        g_serviceStop = true;
+        if (g_svcStatusHandle)
+        {
+            g_svcStatus.dwCurrentState = SERVICE_STOP_PENDING;
+            SetServiceStatus(g_svcStatusHandle, &g_svcStatus);
+        }
+    }
+}
+static void WINAPI ServiceMain(DWORD, LPWSTR*)
+{
+    g_svcStatusHandle = RegisterServiceCtrlHandlerW(L"ChannelChattingServer", &ServiceHandler);
+    if (g_svcStatusHandle)
+    {
+        g_svcStatus.dwServiceType = SERVICE_WIN32_OWN_PROCESS;
+        g_svcStatus.dwCurrentState = SERVICE_RUNNING;
+        g_svcStatus.dwControlsAccepted = SERVICE_ACCEPT_STOP | SERVICE_ACCEPT_SHUTDOWN;
+        SetServiceStatus(g_svcStatusHandle, &g_svcStatus);
+    }
+    // same boot path as console mode
+    int rc = ChatServer::Initialize(0, nullptr);
+    if (rc == 0) ServerFramework::MainLoop(1000);
+    ChatServer::Finialize();
+    if (g_svcStatusHandle)
+    {
+        g_svcStatus.dwCurrentState = SERVICE_STOPPED;
+        SetServiceStatus(g_svcStatusHandle, &g_svcStatus);
+    }
+}
+
+static int ServiceInstall()
+{
+    wchar_t path[MAX_PATH];
+    GetModuleFileNameW(nullptr, path, MAX_PATH);
+    SC_HANDLE scm = OpenSCManagerW(nullptr, nullptr, SC_MANAGER_CREATE_SERVICE);
+    if (!scm) { printf("OpenSCManager failed %lu\n", GetLastError()); return 1; }
+    SC_HANDLE svc = CreateServiceW(scm, L"ChannelChattingServer", L"ChannelChattingServer",
+        SERVICE_ALL_ACCESS, SERVICE_WIN32_OWN_PROCESS, SERVICE_DEMAND_START, SERVICE_ERROR_NORMAL,
+        path, nullptr, nullptr, nullptr, nullptr, nullptr);
+    if (!svc) { printf("CreateService failed %lu\n", GetLastError()); CloseServiceHandle(scm); return 1; }
+    SERVICE_DESCRIPTIONW desc{ const_cast<LPWSTR>(L"NCSoft Blade & Soul channel chat server (reconstructed)") };
+    ChangeServiceConfig2W(svc, SERVICE_CONFIG_DESCRIPTION, &desc);
+    printf("installed\n");
+    CloseServiceHandle(svc); CloseServiceHandle(scm);
+    return 0;
+}
+static int ServiceUninstall()
+{
+    SC_HANDLE scm = OpenSCManagerW(nullptr, nullptr, SC_MANAGER_ALL_ACCESS);
+    if (!scm) { printf("OpenSCManager failed %lu\n", GetLastError()); return 1; }
+    SC_HANDLE svc = OpenServiceW(scm, L"ChannelChattingServer", SERVICE_ALL_ACCESS | DELETE);
+    if (!svc) { printf("OpenService failed %lu\n", GetLastError()); CloseServiceHandle(scm); return 1; }
+    SERVICE_STATUS st{};
+    ControlService(svc, SERVICE_CONTROL_STOP, &st);
+    DeleteService(svc);
+    printf("uninstalled\n");
+    CloseServiceHandle(svc); CloseServiceHandle(scm);
+    return 0;
+}
+
 int main(int argc, char* argv[])
 {
+    // /install, /uninstall, or SCM-launched service mode; otherwise console.
+    if (argc > 1 && (_stricmp(argv[1], "/install") == 0 || _stricmp(argv[1], "-install") == 0)) return ServiceInstall();
+    if (argc > 1 && (_stricmp(argv[1], "/uninstall") == 0 || _stricmp(argv[1], "-uninstall") == 0)) return ServiceUninstall();
+    if (argc == 0 || (argc == 1 && GetModuleFileNameW(nullptr, nullptr, 0) > 0))
+    {
+        // detect SCM launch: no console parent -> service mode
+        if (GetConsoleWindow() == nullptr)
+        {
+            SERVICE_TABLE_ENTRYW table[] = { { const_cast<LPWSTR>(L"ChannelChattingServer"), &ServiceMain }, { nullptr, nullptr } };
+            if (StartServiceCtrlDispatcherW(table)) return 0;
+        }
+    }
     // The original is normally run as a Windows service; for the
     // reconstruction, console mode runs the same boot path directly.
     SetConsoleCtrlHandler(ConsoleCtrlHandler, TRUE);
@@ -73,6 +153,7 @@ int main(int argc, char* argv[])
         PerformanceMonitor::Stop();
         CMailReport::Shutdown();
         ChatServerList_Shutdown();
+        SpamReport_Stop();
         return -1;
     }
     printf("ChannelChattingServer Initialize Finished\n");
@@ -84,6 +165,7 @@ int main(int argc, char* argv[])
     PerformanceMonitor::Stop();
     CMailReport::Shutdown();
     ChatServerList_Shutdown();
+    SpamReport_Stop();
     printf("SVC Shutdown Server\n");
     return 0;
 }

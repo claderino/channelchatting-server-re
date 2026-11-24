@@ -312,6 +312,22 @@ bool ChannelChattingServerConfigParser::Load(const char* xmlPath)
         m_gameServerRule.detailLogEnable = xml::getBool(*n, "DETAIL_LOG_ENABLE", true);
         m_gameServerRule.connectionOverwrite = xml::getBool(*n, "CONNECTION_OVERWRITE", false);
     }
+    if (const xml::Node* n = xml::child(*cfg, "OPEN_CHANNEL_SPAMMER_PROTECT"))
+        m_openSpammer.enable = xml::getBool(*n, "ENABLE", false);
+    if (const xml::Node* n = xml::child(*cfg, "USER_SPAM_REPORTING"))
+    {
+        // REPORT_interserver.md §7.1 attribute set
+        m_userSpam.enable = xml::getBool(*n, "ENABLE", false);
+        xml::getStr(*n, "IP", m_userSpam.serverAddress, sizeof(m_userSpam.serverAddress));
+        m_userSpam.port = (uint16_t)xml::getInt(*n, "PORT", 0);
+        xml::getStr(*n, "GAME_TYPE", m_userSpam.gameType, sizeof(m_userSpam.gameType));
+        xml::getStr(*n, "LOCATION", m_userSpam.location, sizeof(m_userSpam.location));
+        m_userSpam.registrarType = xml::getInt(*n, "REGISTRAR_TYPE", 0);
+        m_userSpam.sendLogCount = xml::getInt(*n, "SEND_LOG_COUNT", 0);
+        m_userSpam.workerThreadCount = xml::getInt(*n, "WORK_THREAD_COUNT", 2);
+        if (m_userSpam.workerThreadCount <= 0) m_userSpam.workerThreadCount = 2;
+        m_userSpam.queueLogEnable = xml::getBool(*n, "QUEUE_LOG_ENABLE", false);
+    }
     if (const xml::Node* n = xml::child(*cfg, "PERFORMANCE_MONITOR"))
     {
         m_perfMon.enable = xml::getBool(*n, "ENABLE", false);
